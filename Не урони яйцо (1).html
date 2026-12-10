@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Не урони яйцо</title>
+<meta name="claude:search" content="Весёлая браузерная игра на скотном дворе: четыре плетёные корзинки с яйцами разных размеров и цветов. Игрок перетаскивает яйца мышью или пальцем из корзинки в корзинку и раскладывает их по цветам. Если отпустить яйцо мимо корзинки, оно разбивается, и из-за угла выбегает злая курица-мама. Яркая иллюстрированная сцена с красным амбаром и сеном.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=Neucha&display=swap" rel="stylesheet">
+<style>
+/* VOICE: озорной, тёплый, мультяшный
+   IDEA: деревянная вывеска и двор у красного амбара
+   PICTURE: плетёные корзинки на соломе, двор, где бегает курица
+   COLOUR and TYPE: амбарный красный, солома, небо; Rubik 800 + Neucha
+   LAYOUT: вывеска со счётом, 4 корзинки в ряд (2×2 на телефоне), двор снизу */
+:root{color-scheme:light dark;--sky:light-dark(#9fd6f2,#1d2b4a);--barn:light-dark(#b8322a,#7d2420);--plank:light-dark(#a02a23,#6a1d1a);--hay:light-dark(#e9c46a,#8a6d2c);--hay2:light-dark(#d9ab45,#6e5522);--ink:#2b1a10;--card:#fff6e0;--acc:#2a9d8f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:18px max(4vw,14px) 10px;max-width:1240px;margin:auto}
+.sign{background:#8b5a2b;background-image:repeating-linear-gradient(0deg,transparent 0 17px,#7a4d22 17px 19px);color:#fff6e0;border-radius:10px;padding:8px 18px 10px;box-shadow:0 5px 0 #5c3a17;transform:rotate(-1.5deg)}
+.sign h1{margin:0;font:800 clamp(26px,4.6vw,44px)/1.05 Rubik,sans-serif;text-shadow:0 3px 0 #5c3a17}
+.sign p{margin:2px 0 0;font:18px/1.2 Neucha,cursive}
+.stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.18);white-space:nowrap}
+.pill b{font-size:20px}
+button{font:600 16px Rubik,sans-serif;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--acc);color:#fff;box-shadow:0 3px 0 #1d6f65;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.ghost{background:var(--card);color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+</style>
+<header class="top">
+  <div class="sign"><h1>Не урони яйцо!</h1><p>Разложи яйца по цветам: в каждой корзинке — свой цвет</p></div>
+  <div class="stats">
+    <span class="pill">Перенесено: <b id="moved">0</b></span>
+    <span class="pill">Разбито: <b id="broken">0</b></span>
+    <div class="lvl" id="lvl" role="group" aria-label="Характер курицы"><button data-l="0">Сонная</button><button data-l="1">Шустрая</button><button data-l="2">Бешеная</button></div>
+    <button class="ghost" id="snd" aria-pressed="true">Звук: вкл</button>
+    <button id="reset">Новая игра</button>
+  </div>
+</header>
+
+<style>
+.barn{position:relative;max-width:1240px;margin:0 auto;border-radius:22px 22px 0 0;overflow:hidden;background:var(--barn);background-image:repeating-linear-gradient(90deg,transparent 0 58px,var(--plank) 58px 62px);box-shadow:inset 0 10px 0 rgba(255,255,255,.12)}
+.barn::before{content:"";position:absolute;left:50%;top:22px;width:120px;height:120px;transform:translateX(-50%);border:10px solid #f3e9d2;background:linear-gradient(45deg,transparent 46%,#f3e9d2 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#f3e9d2 46% 54%,transparent 54%),#5a1612;opacity:.9}
+.shelf{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,2vw,28px);padding:170px clamp(10px,3vw,40px) 0;align-items:end}
+.shelf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:var(--hay);background-image:repeating-linear-gradient(100deg,transparent 0 9px,var(--hay2) 9px 11px);z-index:0}
+.basket{position:relative;z-index:1;height:clamp(150px,19vw,200px);touch-action:none}
+.basket.hot .front{filter:brightness(1.18) drop-shadow(0 0 10px #fff6a8)}
+.basket.full .front{animation:nope .35s}
+@keyframes nope{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.basket>svg{position:absolute;left:0;width:100%;pointer-events:none}
+.back{bottom:0;height:100%}
+.front{bottom:0;height:62%;z-index:3}
+.nest{position:absolute;left:10%;right:10%;bottom:44%;height:58%;display:flex;flex-wrap:wrap-reverse;justify-content:center;align-content:flex-start;gap:0 2px;z-index:2}
+.tag{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:4;background:var(--card);border-radius:999px;padding:1px 10px;font:600 13px Rubik;white-space:nowrap;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.tag.ok{background:#bfe8b0}
+.egg{display:block;cursor:grab;touch-action:none;margin-bottom:-12px;transition:transform .15s;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.egg:hover{transform:translateY(-4px) rotate(-6deg)}
+.egg.gone{visibility:hidden}
+.dragg{position:fixed;left:0;top:0;z-index:50;pointer-events:none;cursor:grabbing;filter:drop-shadow(0 10px 6px rgba(0,0,0,.35))}
+.dragg.fall{transition:transform .45s cubic-bezier(.55,0,1,.6)}
+@media(max-width:600px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:46px;padding-top:150px}.basket{height:170px}.barn::before{width:90px;height:90px;top:18px}}
+</style>
+<main class="barn" id="barn">
+  <div class="shelf" id="shelf"></div>
+  <div class="pat" id="pat" aria-hidden="true"></div>
+
+<style>
+.yard{position:relative;height:210px;background:linear-gradient(var(--hay2),var(--hay) 30%);background-image:radial-gradient(circle at 20% 40%,rgba(120,80,20,.25) 0 2px,transparent 3px),radial-gradient(circle at 70% 70%,rgba(120,80,20,.25) 0 2px,transparent 3px);background-size:38px 26px,52px 34px;background-color:var(--hay);overflow:hidden}
+.hint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:20px Neucha,cursive;color:#5c3a17;opacity:.8;padding:0 12px}
+.splat{position:absolute;bottom:40px;width:70px;height:40px;transform:translateX(-50%);transition:opacity 1s}
+.hen{position:absolute;bottom:36px;left:-200px;width:130px;height:120px;z-index:5}
+.pat{position:absolute;left:0;top:0;width:96px;height:89px;z-index:8;pointer-events:none;will-change:transform}
+.pat .bubble{bottom:84px;font-size:16px}
+.hen .flip,.pat .flip{width:100%;height:100%;transition:transform .2s}
+.hen.left .flip,.pat.left .flip{transform:scaleX(-1)}
+.run .bob{animation:bob .22s infinite alternate}
+.run .legA{animation:leg .22s infinite alternate}
+.run .legB{animation:leg .22s infinite alternate-reverse}
+.mad .bob{animation:stomp .18s infinite alternate}
+.mad .wing{animation:flap .12s infinite alternate}
+.pat.sit .legs{display:none}
+.pat.sit .bob{transform:translateY(12px)}
+.pat.peck .bob{animation:peck .12s 3 alternate}
+@keyframes peck{to{transform:rotate(18deg) translate(6px,8px)}}
+.pat.say .bubble{transform:translateX(-50%) scale(1)}
+.basket.taken .front{filter:saturate(.6) brightness(.85)}
+.basket.taken .tag{background:#ffd3c9}
+@keyframes bob{to{transform:translateY(-6px)}}
+@keyframes leg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes stomp{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-10px) rotate(4deg)}}
+@keyframes flap{from{transform:rotate(-10deg)}to{transform:rotate(-55deg)}}
+.legA,.legB{transform-box:fill-box;transform-origin:top center}
+.wing{transform-box:fill-box;transform-origin:85% 20%}
+.bubble{position:absolute;bottom:118px;left:50%;transform:translateX(-50%) scale(0);transform-origin:bottom center;background:#fff;border:3px solid var(--ink);border-radius:18px;padding:4px 12px;font:800 20px Rubik;white-space:nowrap;transition:transform .15s}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-11px;width:16px;height:16px;background:#fff;border:3px solid var(--ink);border-top:0;border-left:0;transform:translateX(-50%) rotate(45deg)}
+.hen.mad .bubble{transform:translateX(-50%) scale(1)}
+.lvl{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.lvl button{min-height:36px;padding:0 12px;background:transparent;color:var(--ink);box-shadow:none;font-size:14px}
+.lvl button[aria-pressed=true]{background:#e5332a;color:#fff}
+.win{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(43,26,16,.45)}
+.win.on{display:grid}
+.win div{background:var(--card);border-radius:20px;padding:22px 26px;text-align:center;max-width:340px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.win h2{margin:0 0 6px;font:800 30px/1.1 Rubik}
+.win p{margin:0 0 14px}
+.note{max-width:1240px;margin:0 auto;padding:10px 16px 24px;font-size:14px;color:light-dark(#20465c,#b8c7e0);text-align:center}
+</style>
+  <div class="yard" id="yard">
+    <div class="hint" id="hint">Тащи яйцо в другую корзинку. Только не роняй — мама рядом…</div>
+    <div class="hen" id="hen" aria-hidden="true">
+      <div class="bubble" id="bubble">КО-КО-КО!</div>
+      <svg class="flip" viewBox="0 0 130 120">
+        <g class="legs" stroke="#e88a1a" stroke-width="5" stroke-linecap="round" fill="none">
+          <path class="legA" d="M58 88 L54 112 M54 112 l-8 2 M54 112 l6 3"/>
+          <path class="legB" d="M74 88 L78 112 M78 112 l-7 3 M78 112 l8 1"/>
+        </g>
+        <g class="bob">
+          <path d="M22 52 C6 40 8 26 18 22 C20 34 28 40 34 44Z" fill="#f2efe6" stroke="#2b1a10" stroke-width="3"/>
+          <ellipse cx="62" cy="64" rx="42" ry="30" fill="#fffdf6" stroke="#2b1a10" stroke-width="3"/>
+          <path class="wing" d="M44 58 C54 50 74 52 78 64 C70 76 52 78 44 70Z" fill="#ece6d6" stroke="#2b1a10" stroke-width="3"/>
+          <circle cx="98" cy="36" r="20" fill="#fffdf6" stroke="#2b1a10" stroke-width="3"/>
+          <path d="M88 18 q3-12 9-4 q4-10 9 0 q6-6 6 6 Z" fill="#e5332a" stroke="#2b1a10" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M115 34 l14 5 l-14 6Z" fill="#f4a52a" stroke="#2b1a10" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M112 48 q4 10 -2 12 q-6 -2 -2 -12Z" fill="#e5332a" stroke="#2b1a10" stroke-width="2.5"/>
+          <circle cx="103" cy="34" r="3.6" fill="#2b1a10"/>
+          <path d="M94 24 L110 30" stroke="#2b1a10" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="96" cy="44" r="5" fill="#ff8a7a" opacity=".7"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <div class="win" id="win"><div><h2>Порядок в курятнике!</h2><p id="winTxt"></p><button id="again">Ещё раз</button></div></div>
+</main>
+<p class="note">Перетаскивай мышью или пальцем. Мимо корзинки — разбилось. Обходи курицу стороной: подлетишь близко — клюнет и выбьет яйцо. На корзинку, где она сидит, ничего не положишь и оттуда ничего не возьмёшь.</p>
+
+<script>
+{
+const COLORS={white:{n:'белые',f:'#fbf7ee',s:'#d9cfb8'},brown:{n:'рыжие',f:'#cf8d55',s:'#9c5f30'},blue:{n:'голубые',f:'#a8d8df',s:'#6fa9b3'},spot:{n:'пёстрые',f:'#efe2c4',s:'#bba57a',dots:1},gold:{n:'золотое',f:'#f6c945',s:'#c4901a',shine:1}};
+const SIZES={s:34,m:44,l:54};
+const CAP=8;
+const shelf=document.getElementById('shelf'),yard=document.getElementById('yard'),hen=document.getElementById('hen'),bubble=document.getElementById('bubble'),hint=document.getElementById('hint');
+let baskets=[],moved=0,broken=0,busy=false,sound=true,ac=null,nextId=1;
+const SHOUTS=['КО-КО-КО!','КТО ЭТО СДЕЛАЛ?!','МОЁ ЯЙЦО!!','КУД-КУДА?!','НУ ВСЁ!','ПЕРЬЯ ДЫБОМ!'];
+
+const eggSvg=(e,w)=>{const c=COLORS[e.c],h=Math.round(w*1.3),g='g'+e.id;
+  const dots=c.dots?[[14,20,2.2],[26,16,1.8],[22,30,2.6],[12,36,1.6],[30,38,2],[20,44,1.4],[28,26,1.3]].map(d=>`<circle cx="${d[0]}" cy="${d[1]}" r="${d[2]}" fill="#8a5a2c" opacity=".7"/>`).join(''):'';
+  return `<svg width="${w}" height="${h}" viewBox="0 0 40 52"><defs><radialGradient id="${g}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="${c.f}"/><stop offset="1" stop-color="${c.s}"/></radialGradient></defs><path d="M20 2C32 2 38 22 38 33C38 44 30 50 20 50C10 50 2 44 2 33C2 22 8 2 20 2Z" fill="url(#${g})" stroke="${c.s}" stroke-width="1.2"/>${dots}${c.shine?'<path d="M11 14 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2Z" fill="#fff" opacity=".95"/>':''}</svg>`};
+
+const basketBack=`<svg class="back" viewBox="0 0 200 200" preserveAspectRatio="none"><path d="M30 92 C30 10 170 10 170 92" fill="none" stroke="#8a5a2b" stroke-width="12" stroke-linecap="round"/><path d="M30 92 C30 10 170 10 170 92" fill="none" stroke="#c48a4a" stroke-width="5" stroke-dasharray="8 6" stroke-linecap="round"/><ellipse cx="100" cy="96" rx="92" ry="20" fill="#5a3714"/></svg>`;
+const basketFront=i=>`<svg class="front" viewBox="0 0 200 124" preserveAspectRatio="none"><defs><pattern id="w${i}" width="20" height="14" patternUnits="userSpaceOnUse"><rect width="20" height="14" fill="#b8793c"/><path d="M0 7 q5 -6 10 0 t10 0" stroke="#d9a062" stroke-width="5" fill="none"/><path d="M0 14 q5 -6 10 0 t10 0" stroke="#8f5a26" stroke-width="2" fill="none"/><path d="M10 0 v14" stroke="#7a4a1e" stroke-width="2"/></pattern></defs><path d="M8 14 Q100 40 192 14 L176 108 Q100 128 24 108Z" fill="url(#w${i})" stroke="#6b3f17" stroke-width="3"/><path d="M8 14 Q100 40 192 14" fill="none" stroke="#e0aa6a" stroke-width="10" stroke-linecap="round"/><path d="M8 14 Q100 40 192 14" fill="none" stroke="#8f5a26" stroke-width="10" stroke-dasharray="6 9" stroke-linecap="round"/><path d="M24 108 Q100 128 176 108" fill="none" stroke="#6b3f17" stroke-width="4"/></svg>`;
+
+function newGame(){
+  const eggs=[];const sz=['s','m','l','m'];
+  for(const c of ['white','brown','blue','spot'])for(let k=0;k<4;k++)eggs.push({id:nextId++,c,s:sz[(k+eggs.length)%4]});
+  eggs.push({id:nextId++,c:'gold',s:'l'});
+  for(let i=eggs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[eggs[i],eggs[j]]=[eggs[j],eggs[i]]}
+  baskets=[[],[],[],[]];eggs.forEach((e,i)=>baskets[i%4].push(e));
+  moved=0;broken=0;document.getElementById('win').classList.remove('on');
+  yard.querySelectorAll('.splat').forEach(s=>s.remove());render();
+}
+
+function render(){
+  const scale=shelf.clientWidth<520?.8:1;
+  shelf.innerHTML=baskets.map((b,i)=>{const t=tagOf(b,i);
+    return `<div class="basket${i===P.blocked?' taken':''}" data-b="${i}">${basketBack}<div class="nest">${b.map(e=>`<span class="egg" data-id="${e.id}" data-b="${i}">${eggSvg(e,Math.round(SIZES[e.s]*scale))}</span>`).join('')}</div>${basketFront(i)}<span class="tag${t.ok?' ok':''}">${t.txt}</span></div>`}).join('');
+  document.getElementById('moved').textContent=moved;document.getElementById('broken').textContent=broken;
+}
+function tagOf(b,i){if(i===P.blocked)return{txt:'тут сидит курица',ok:false};const cs=[...new Set(b.filter(e=>e.c!=='gold').map(e=>e.c))];
+  if(!b.length)return{txt:'пусто',ok:false};
+  if(cs.length===1)return{txt:'все '+COLORS[cs[0]].n+' ✓',ok:true};
+  return{txt:b.length+' из '+CAP,ok:false}}
+function checkWin(){
+  const left=baskets.flat().filter(e=>e.c!=='gold');if(!left.length)return;
+  const ok=baskets.every(b=>new Set(b.filter(e=>e.c!=='gold').map(e=>e.c)).size<=1);
+  if(ok){document.getElementById('winTxt').textContent=`Перенесено яиц: ${moved}. Разбито: ${broken}. `+(broken?'Курица всё ещё дуется.':'Курица довольна — ни одного разбитого!');document.getElementById('win').classList.add('on');cluck(3,700)}}
+
+/* перетаскивание */
+let drag=null;
+shelf.addEventListener('pointerdown',ev=>{
+  const el=ev.target.closest('.egg');if(!el||busy||drag)return;
+  ev.preventDefault();audio();
+  const r=el.getBoundingClientRect(),bi=+el.dataset.b,id=+el.dataset.id;
+  if(bi===P.blocked){say(['НЕ ТРОЖЬ!','МОЁ!','КЫШ!'][Math.floor(Math.random()*3)]);shake(el.closest('.basket'));cluck(2,620);return}
+  const g=document.createElement('div');g.className='dragg';g.innerHTML=el.innerHTML;document.body.appendChild(g);
+  drag={el,g,bi,id,dx:ev.clientX-r.left,dy:ev.clientY-r.top,w:r.width,h:r.height};
+  el.classList.add('gone');move(ev);
+  shelf.setPointerCapture(ev.pointerId);
+});
+shelf.addEventListener('pointermove',ev=>{if(drag)move(ev)});
+function move(ev){
+  drag.x=ev.clientX-drag.dx;drag.y=ev.clientY-drag.dy;
+  drag.g.style.transform=`translate(${drag.x}px,${drag.y}px) rotate(${Math.sin(Date.now()/90)*8}deg)`;
+  const t=target(ev.clientX,ev.clientY);
+  shelf.querySelectorAll('.basket').forEach(b=>b.classList.toggle('hot',b===t&&+b.dataset.b!==P.blocked));
+  pecked();
+}
+function pecked(){
+  if(!drag)return false;const c=henCenter(),ex=drag.x+drag.w/2,ey=drag.y+drag.h/2;
+  if(Math.hypot(ex-c.x,ey-c.y)>LV[P.lv].r)return false;
+  const d=drag;drag=null;shelf.querySelectorAll('.basket').forEach(b=>b.classList.remove('hot'));
+  pat.classList.remove('peck');void pat.offsetWidth;pat.classList.add('peck');say('КЛЮК!');tone(1400,300,.06,'square',.2,0);
+  drop(d,'Курица выклюнула яйцо прямо из рук!');return true;
+}
+function shake(b){if(!b)return;b.classList.add('full');setTimeout(()=>b.classList.remove('full'),400)}
+function target(x,y){for(const b of shelf.querySelectorAll('.basket')){const r=b.getBoundingClientRect();if(x>=r.left-6&&x<=r.right+6&&y>=r.top-30&&y<=r.bottom+4)return b}return null}
+shelf.addEventListener('pointerup',ev=>finish(ev));
+shelf.addEventListener('pointercancel',ev=>finish(ev,true));
+function finish(ev,cancel){
+  if(!drag)return;const d=drag;drag=null;
+  shelf.querySelectorAll('.basket').forEach(b=>b.classList.remove('hot'));
+  const t=cancel?null:target(ev.clientX,ev.clientY);
+  if(t){const to=+t.dataset.b;
+    if(to===d.bi){d.g.remove();d.el.classList.remove('gone');return}
+    if(to===P.blocked){shake(t);say('ЗАНЯТО!');cluck(2,620);d.g.remove();d.el.classList.remove('gone');return}
+    if(baskets[to].length>=CAP){t.classList.add('full');setTimeout(()=>t.classList.remove('full'),400);d.g.remove();d.el.classList.remove('gone');pop(300);return}
+    const i=baskets[d.bi].findIndex(e=>e.id===d.id);baskets[to].push(baskets[d.bi].splice(i,1)[0]);moved++;d.g.remove();render();pop(520);checkWin();return}
+  if(cancel){d.g.remove();d.el.classList.remove('gone');return}
+  drop(d);
+}
+
+/* падение и злая курица */
+function drop(d,why){
+  busy=true;const i=baskets[d.bi].findIndex(e=>e.id===d.id);baskets[d.bi].splice(i,1);broken++;render();d.why=why;
+  const yr=yard.getBoundingClientRect();
+  const cx=Math.min(Math.max(d.x+d.w/2,yr.left+50),yr.right-50);
+  const fy=yr.bottom-40-d.h;
+  d.g.classList.add('fall');void d.g.offsetWidth;
+  d.g.style.transform=`translate(${cx-d.w/2}px,${fy}px) rotate(160deg)`;
+  setTimeout(()=>{d.g.remove();splat(cx-yr.left);crunch();angryHen(cx-yr.left);if(d.why)hint.textContent=d.why},450);
+}
+function splat(x){
+  const s=document.createElement('div');s.className='splat';s.style.left=x+'px';
+  s.innerHTML=`<svg viewBox="0 0 70 40" width="70" height="40"><path d="M6 30 C2 20 16 18 18 24 C20 12 34 12 36 22 C40 14 56 14 54 26 C66 24 68 36 56 37 L12 38 C4 38 2 33 6 30Z" fill="#fffaf0" stroke="#d8ccb0" stroke-width="1.5"/><circle cx="34" cy="29" r="8" fill="#f7b32b"/><circle cx="31" cy="26" r="2.5" fill="#fff" opacity=".7"/><path d="M4 22 l8 -9 l5 7Z M58 14 l9 4 l-6 6Z" fill="#efe2c4" stroke="#bba57a" stroke-width="1.2"/></svg>`;
+  yard.appendChild(s);setTimeout(()=>{s.style.opacity=0;setTimeout(()=>s.remove(),1000)},4500);
+}
+function angryHen(x){
+  const W=yard.clientWidth,fromLeft=x>W/2,startX=fromLeft?-150:W+20,stop=fromLeft?x-140:x+10;
+  const anger=Math.min(broken,6);
+  hint.textContent=broken===1?'Ой-ой… Мама-курица всё видела!':'Мама-курица в ярости! Разбито уже '+broken+'.';
+  hen.style.transition='none';hen.style.left=startX+'px';hen.classList.toggle('left',!fromLeft);
+  hen.style.scale=1+anger*.05;void hen.offsetWidth;
+  hen.classList.add('run');hen.style.transition='left .8s linear';hen.style.left=stop+'px';
+  setTimeout(()=>{hen.classList.remove('run');hen.classList.add('mad');bubble.textContent=SHOUTS[(broken-1)%SHOUTS.length];cluck(4+anger,500+anger*40)},800);
+  setTimeout(()=>{hen.classList.remove('mad');hen.classList.toggle('left',fromLeft);hen.classList.add('run');hen.style.transition='left .9s linear';hen.style.left=(fromLeft?W+40:-170)+'px'},2400);
+  setTimeout(()=>{hen.classList.remove('run');busy=false;checkWin()},3300);
+}
+
+/* звук */
+function audio(){if(!sound)return null;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
+function tone(f1,f2,dur,type,vol,at){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+at;o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+function pop(f){tone(f,f*1.6,.09,'sine',.25,0)}
+function crunch(){tone(400,60,.18,'sawtooth',.25,0);tone(900,200,.08,'square',.12,.03)}
+function cluck(n,base){for(let k=0;k<n;k++){const big=k===n-1;tone(base*(big?1.5:1),base*(big?.8:.6),big?.32:.11,'square',.12,k*.17)}}
+
+/* курица-охранница: ходит по корзинкам, садится, клюёт */
+const LV=[{n:'Сонная',v:55,sit:[5,7],r:42},{n:'Шустрая',v:120,sit:[2.5,4],r:56},{n:'Бешеная',v:210,sit:[1.2,2.2],r:70}];
+const P={lv:1,x:-120,y:60,tx:0,ty:0,mode:'walk',t:0,goal:-1,blocked:-1,left:false};
+const pat=document.getElementById('pat'),barn=document.getElementById('barn');
+pat.innerHTML='<div class="bubble">КО!</div>'+hen.querySelector('svg').outerHTML;
+const pb=pat.querySelector('.bubble');let sayT=0;
+function say(s){pb.textContent=s;pat.classList.add('say');clearTimeout(sayT);sayT=setTimeout(()=>pat.classList.remove('say'),900)}
+function spot(i){const b=shelf.querySelectorAll('.basket')[i];if(!b)return{x:0,y:0};const r=b.getBoundingClientRect(),br=barn.getBoundingClientRect();return{x:r.left-br.left+r.width/2,y:r.top-br.top+r.height*.5}}
+function henCenter(){const br=barn.getBoundingClientRect();return{x:br.left+P.x,y:br.top+P.y-38}}
+function pickGoal(){let g;do g=Math.floor(Math.random()*4);while(g===P.goal);P.goal=g;P.mode='walk';setBlocked(-1);pat.classList.remove('sit');pat.classList.add('run')}
+function setBlocked(i){if(P.blocked===i)return;const old=P.blocked;P.blocked=i;
+  shelf.querySelectorAll('.basket').forEach((b,k)=>{b.classList.toggle('taken',k===i);if(k===i||k===old){const t=tagOf(baskets[k],k),tg=b.querySelector('.tag');tg.textContent=t.txt;tg.classList.toggle('ok',t.ok)}})}
+let last=performance.now();
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;const L=LV[P.lv];
+  if(P.mode==='walk'){const s=spot(P.goal),dx=s.x-P.x,dy=s.y-P.y,dist=Math.hypot(dx,dy),step=L.v*dt;
+    if(Math.abs(dx)>2)P.left=dx<0;
+    if(dist<=step){P.x=s.x;P.y=s.y;P.mode='sit';P.t=L.sit[0]+Math.random()*(L.sit[1]-L.sit[0]);pat.classList.remove('run');pat.classList.add('sit');setBlocked(P.goal);if(Math.random()<.5)say(['МОЁ!','СИЖУ!','ПОСТЕРЕГУ!'][Math.floor(Math.random()*3)])}
+    else{P.x+=dx/dist*step;P.y+=dy/dist*step}}
+  else{const s=spot(P.goal);P.x=s.x;P.y=s.y;P.t-=dt;if(P.t<=0)pickGoal()}
+  pat.classList.toggle('left',!P.left);
+  pat.style.transform=`translate(${P.x-48}px,${P.y-89}px)`;
+  pecked();
+  requestAnimationFrame(tick);
+}
+const lvl=document.getElementById('lvl');
+function setLv(l){P.lv=l;lvl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===l))}
+lvl.onclick=e=>{const b=e.target.closest('button');if(b)setLv(+b.dataset.l)};
+setLv(1);
+
+document.getElementById('reset').onclick=newGame;
+document.getElementById('again').onclick=newGame;
+const snd=document.getElementById('snd');
+snd.onclick=()=>{sound=!sound;snd.textContent='Звук: '+(sound?'вкл':'выкл');snd.setAttribute('aria-pressed',sound)};
+let rw=0;const ro=new ResizeObserver(()=>{const w=shelf.clientWidth<520;if(w!==rw){rw=w;if(!drag)render()}});ro.observe(shelf);
+newGame();
+pickGoal();{const s=spot(P.goal);P.x=-60;P.y=s.y}requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
